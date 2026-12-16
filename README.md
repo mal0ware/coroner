@@ -51,6 +51,26 @@ Full reports: [market](results/real/market_ma200/report.md), [industries, 200-da
 
 The broad log sits at the middle of its Normal null, as it should. The concentrated one does not stand out against its null: at t = 2.4 a Normal log's best ten trades carry about half the profit anyway. What separates the two is the t-statistic once the best ten are gone (0.04 against 2.93) and the time-of-day test. Reports: [broad](results/synthetic/broad/report.md), [concentrated](results/synthetic/concentrated/report.md); table: `results/synthetic/summary.md`.
 
+## Robustness check: a bootstrap null for the best-10 share (2026-12-16)
+
+The question: does drawing the null from the observed trades, in place of a Normal, fix the p = 0.12 case without breaking anything else? It does not. It fixes that case and flags fat-tailed logs that have no concentration.
+
+Why p = 0.12: the ten huge trades lift the concentrated log's standard deviation from 272 (the other 390 trades) to 416. The Normal null is drawn with 416, so its logs are noisy enough that their best ten carry about half the profit by chance.
+
+A plain bootstrap of all the trades does not help: it copies the huge winners into every null log, and every log lands near p = 0.5. So `src/coroner/robust.py` sets the 10 best and 10 worst trades aside, resamples the rest, and shifts the draws to the mean of the whole log. `scripts/robustness.py` runs it beside the Normal null at 2,000 draws, seed 0, and writes `results/robustness/concentration_bootstrap.md`:
+
+| Log | Best-10 share | Normal null: median, p | Plain bootstrap: median, p | Trimmed bootstrap: median, p |
+|:--|--:|--:|--:|--:|
+| synthetic broad | 31.7% | 31.4%, 0.49 | 31.2%, 0.48 | 24.4%, 0.16 |
+| synthetic concentrated | 99.0% | 50.2%, 0.12 | 94.9%, 0.45 | 33.6%, 0.004 |
+| US market, 200-day average | 54.6% | 30.2%, 0.012 | 54.1%, 0.48 | 30.8%, 0.0005 |
+| Ten industries, 200-day average | 12.8% | 4.5%, 0.0005 | 12.8%, 0.48 | 10.1%, 0.001 |
+| Ten industries, 5-day reversal | 45.7% | 23.6%, 0.18 | 45.1%, 0.49 | 34.0%, 0.30 |
+
+The Normal-null p-values here differ a little from the table at the top (0.012 against 0.010 for the market rule) because this script uses its own seed; the published numbers are unchanged.
+
+The trimmed bootstrap flags the concentrated log (p = 0.004). But on 400 logs of 400 trades drawn with no concentration, it rejects at 5% in 3.8% of Normal logs and in 78.8% of Student t logs with 3 degrees of freedom. The Normal null rejects 0.0% and 8.5% of the same logs. So the trimmed bootstrap reads ordinary fat tails as concentration, and its small p-values for the two trend rules say little, since daily-return trades have fat tails. The Normal null is the safer of the two, and on Normal logs it is conservative. I kept it as the published test. From one log alone, a few lucky trades and a fat-tailed edge look alike; the trades-to-zero count and the t-statistic without the best ten remain the better guides.
+
 ## Reproduce
 
 ```
@@ -186,10 +206,12 @@ src/coroner/charts.py      the figures
 src/coroner/strategies.py  the three public-data rules that make logs/
 src/coroner/samples.py     the two synthetic logs
 src/coroner/cli.py         the command line
+src/coroner/robust.py      trimmed-bootstrap null (robustness check)
 tests/                     maths tests first
 scripts/fetch_data.py      downloads the Ken French files into data/
 scripts/reproduce.py       rebuilds logs/ and results/
 scripts/make_samples.py    rewrites samples/
+scripts/robustness.py      writes results/robustness/
 logs/                      trade logs from the three rules
 samples/                   the two synthetic logs
 results/real/              reports on the three logs
