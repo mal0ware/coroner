@@ -29,6 +29,8 @@ import numpy as np
 
 from coroner.checks import FloatArray, leave_out_best, top_share_and_to_zero
 
+_NAN = float("nan")
+
 
 @dataclass(frozen=True)
 class BootstrapShareNull:
@@ -85,5 +87,3 @@ def bootstrap_share_null(
         share_p=p,
     )
 
-
-_NAN = float("nan")

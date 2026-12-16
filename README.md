@@ -179,7 +179,7 @@ The ulcer index and the Martin ratio differ from Martin's statement in three sma
 
 ## How it is tested
 
-147 tests, the maths first. One of them needs the downloaded data and is skipped without it, as in CI.
+152 tests, the maths first (five of them added with the 2026-12-16 robustness check). One of them needs the downloaded data and is skipped without it, as in CI.
 
 - Exact algebra on small hand-built inputs for every check, with the arithmetic written in a comment beside each expected value
 - The clustered t-statistic by hand, equal to the plain one with one trade per cluster, and lower when trades in a cluster move together
